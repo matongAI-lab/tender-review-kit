@@ -209,3 +209,16 @@ ARCHITECTURE.md  六层架构纲领
 
 ## 跨工具 / 依赖
 程序 = Python 标准库 + python-docx + pypdf + openpyxl(均 pip);系统依赖仅 pdftotext(PDF 用,缺则回退 pypdf)。相对路径。并行 A/B 是质量增强项;不支持并行任务的客户端(如部分 WorkBuddy / Codex / 国产 agent 场景)走线性 §5,输出结构一致。
+
+### 当前标书回扫与候选判断（v0.1.10）
+
+`verify` 每次清除旧 `.ai_rescan.hits.json`，重新收割当前工作区中的 AI 候选。
+有新词时须有同项目 `.lines.txt`；回扫失败或命中 JSON 错误会中止，不能将旧产物当作本次成功。
+回扫结果保留原始 `.hits.json` 的全部命中并按分类、行号、词、scope、item_index 去重，原始文件不改写。
+`check_coverage` 和 `check_completeness` 均使用本次合并结果；无新词则清除旧回扫及 pending，检查原始 hits。
+候选及自动分类只是待核对的扫描信号，不是最终废标或风险结论；仍须核对原文、阶段和后果，并保留出处行号。
+新增二级词不直接进入废标强校验，合同词进入合同要点。分类依据见 [词库核对记录](references/keyword-triage-v0.1.10.md)。
+默认护栏仍输出 warning；`verify` 不自动开启 strict。需要严格门禁时，手动运行
+`check_coverage.py <本次命中文件> <工作区.md> --strict`（high 未覆盖失败）及
+`check_completeness.py <工作区.md> --hits <本次命中文件> --strict`（warning 失败）。
+原有缺 hits 时跳过护栏行为保留；需要完整检查时先完成 prep。

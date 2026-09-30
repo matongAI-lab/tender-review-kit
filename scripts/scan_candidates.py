@@ -30,7 +30,9 @@ except Exception:
     pass
 
 PATTERNS = [
-    r"视为[一-龥]{2,8}",
+    # At most 16 Chinese characters, ending at a non-Chinese boundary.
+    # Do not emit a misleading truncated prefix of a longer clause.
+    r"视为[一-龥]{2,16}(?![一-龥])",
     r"不予[一-龥]{2,8}",
     r"取消[一-龥]{2,10}",
     r"将不[一-龥]{2,8}",

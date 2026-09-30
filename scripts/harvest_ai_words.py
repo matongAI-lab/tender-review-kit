@@ -196,12 +196,14 @@ def _merge_discovered_words(kw, discovered):
 
 
 def _keyword_key(hit):
-    return (hit.get("line"), hit.get("word", hit.get("pattern", hit.get("mark", ""))))
+    return (hit.get("line"), hit.get("word", hit.get("pattern", hit.get("mark", ""))),
+            tuple(hit.get("scope", [])), hit.get("item_index"))
 
 
 def rescan_and_diff(lines_path, old_hits_path, extra_words=None, suffix=".hits.v2.json"):
     stem = Path(lines_path).stem.replace(".lines", "")
     new_hits_path = Path(lines_path).with_name(stem + suffix)
+    new_hits_path.unlink(missing_ok=True)
     cmd = [sys.executable, str(SCAN_KW), str(lines_path), "--out", str(new_hits_path)]
     tmp_kw_path = None
 
@@ -246,17 +248,36 @@ def rescan_and_diff(lines_path, old_hits_path, extra_words=None, suffix=".hits.v
     new_hits = json.loads(new_hits_path.read_text(encoding="utf-8"))
 
     old_set = set()
+    old_hits = {"hits": {}}
     if old_hits_path and Path(old_hits_path).exists():
         old_hits = json.loads(Path(old_hits_path).read_text(encoding="utf-8"))
         for cat, hits in old_hits.get("hits", {}).items():
             for h in hits:
-                old_set.add(_keyword_key(h))
+                old_set.add((cat, _keyword_key(h)))
 
     new_in_new = []
     for cat, hits in new_hits.get("hits", {}).items():
         for h in hits:
-            if _keyword_key(h) not in old_set:
+            if (cat, _keyword_key(h)) not in old_set:
                 new_in_new.append({**h, "_category": cat})
+
+    # Retain original evidence, including custom-keyword and emphasis hits.
+    for cat, hits in old_hits.get("hits", {}).items():
+        target = new_hits.setdefault("hits", {}).setdefault(cat, [])
+        seen = {_keyword_key(h) for h in target}
+        for hit in hits:
+            if _keyword_key(hit) not in seen:
+                target.append(hit)
+                seen.add(_keyword_key(hit))
+    summary = new_hits.setdefault("summary", {})
+    for cat, hits in new_hits["hits"].items():
+        summary[cat] = len(hits)
+    by_scope = {}
+    for hit in new_hits["hits"].get("primary", []):
+        for scope in hit.get("scope", []):
+            by_scope[scope] = by_scope.get(scope, 0) + 1
+    summary["primary_by_scope"] = by_scope
+    new_hits_path.write_text(json.dumps(new_hits, ensure_ascii=False, indent=2), encoding="utf-8")
 
     return new_hits_path, new_in_new
 
@@ -370,9 +391,11 @@ def main():
 
     # === 模式 1: 默认 — 解析 + 生成待审清单 ===
     if not accept_all and not reject_all and not accept_specific:
+        (ws_dir / (stem + ".ai_rescan.hits.json")).unlink(missing_ok=True)
         found = parse_ai_section(md_path)
 
         if not found:
+            pending_path.unlink(missing_ok=True)
             print("OK AI发现疑似判词: 0 条（工作区中无该 section 或表格为空）")
             return
 
@@ -383,9 +406,12 @@ def main():
             new_hits_path, new_hits = rescan_and_diff(
                 lines_path, hits_path, extra_words=found, suffix=".ai_rescan.hits.json"
             )
+            if not new_hits_path:
+                sys.exit(1)
             print_new_hits(new_hits_path, new_hits, current_only=True)
         else:
-            print("⚠ 未找到 lines.txt,跳过当前标书临时回扫。")
+            print("✗ 未找到 lines.txt，无法完成 AI 新词当前标书回扫。")
+            sys.exit(1)
 
         print("─" * 60)
         print("⚠  这些词【尚未入库】。入库只影响以后标书;当前标书补漏以上方临时回扫为准。请审批:")
@@ -452,6 +478,8 @@ def main():
 
         if new_hits_path:
             print_new_hits(new_hits_path, new_hits)
+        else:
+            sys.exit(1)
     else:
         print("⚠ 未找到 lines.txt,跳过回扫。")
 

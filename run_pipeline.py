@@ -99,7 +99,10 @@ def verify(worklist_file, out_xlsx):
     hits_file = ws_dir / (stem + ".hits.json")
 
     lines_file = ws_dir / (stem + ".lines.txt")
-    harvest_args = [SCRIPTS / "harvest_ai_words.py", str(worklist)]
+    rescan_file = ws_dir / (stem + ".ai_rescan.hits.json")
+    # Never select an artifact from a previous verify invocation.
+    rescan_file.unlink(missing_ok=True)
+    harvest_args = [SCRIPTS / "harvest_ai_words.py", str(worklist), "--hits", str(hits_file)]
     if lines_file.exists():
         harvest_args += ["--lines", str(lines_file)]
     ok = run(harvest_args,
@@ -107,6 +110,9 @@ def verify(worklist_file, out_xlsx):
     if not ok:
         print("✗ verify 中止：新词收割/补扫失败，未生成 Excel。")
         sys.exit(1)
+
+    if rescan_file.exists():
+        hits_file = rescan_file
 
     if hits_file.exists():
         ok = run([SCRIPTS / "check_coverage.py", str(hits_file), str(worklist)],

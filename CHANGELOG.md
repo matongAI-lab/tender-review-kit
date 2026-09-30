@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-09-30 · Community Edition v0.1.10
+
+### Fixed
+
+- verify 两项护栏均消费本次 AI 回扫合并命中，保留原始 hits 与行号证据。
+- 清除旧回扫产物；无新词时清 pending，重复执行不累计命中；回扫失败/缺 lines 返回错误并中止导出。
+- 候选 `视为` 后允许 2–16 汉字并要求中文边界，完整捕获价格包含短语；超长连续句不输出截断前缀。
+
+### Changed
+
+- 核对 issues #6/#7/#8 的 17 项、16 个不同短语，新增 2 个 primary、4 个 secondary、1 个 contract；保证金词删除末尾“的”。
+- 三个缺原文/上下文短语暂缓，不重复添加已覆盖的短语。详见 references/keyword-triage-v0.1.10.md。
+- 技能说明明确候选不等于最终风险结论，保持默认 warning 和显式 strict 行为。
+
+### Tests
+
+- 新增 tests/test_rescan_pipeline.py，覆盖回扫进入两项检查、原始证据保留、无新词、重复运行、失效旧产物、错误中止、候选边界及全部 16 短语分类。
+
+
 ## 2026-06-15 · Community Edition v0.1.9
 
 ### Changed

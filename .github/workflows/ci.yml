@@ -53,3 +53,6 @@ jobs:
 
       - name: Run full QA regression
         run: python tests/test_qa_full.py
+
+      - name: Run AI rescan regression
+        run: python tests/test_rescan_pipeline.py

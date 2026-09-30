@@ -113,3 +113,16 @@ verify 之后如果出现 `workspace/<项目>.pending_words.json`,说明你在�
 - 老用户回来:跳过第 0、1 步,直接要文件开跑。
 - 顺手跑一下 `git pull`,能拉到其他贡献者新攒的判词(告诉用户这是社区互惠机制)。
 - **如果你的工具支持常驻 skill**:首次跑完交付时,建议用户把本仓库装成常驻 skill(clone 到你工具的 skills 目录,目录名统一用 `tender-review-kit`)——装好后他在任何会话里说"审核这份招标文件"就能直接触发,不用再发咒语。用户同意你就替他装。
+
+### 当前标书回扫与候选判断（v0.1.10）
+
+`verify` 每次清除旧 `.ai_rescan.hits.json`，重新收割当前工作区中的 AI 候选。
+有新词时须有同项目 `.lines.txt`；回扫失败或命中 JSON 错误会中止，不能将旧产物当作本次成功。
+回扫结果保留原始 `.hits.json` 的全部命中并按分类、行号、词、scope、item_index 去重，原始文件不改写。
+`check_coverage` 和 `check_completeness` 均使用本次合并结果；无新词则清除旧回扫及 pending，检查原始 hits。
+候选及自动分类只是待核对的扫描信号，不是最终废标或风险结论；仍须核对原文、阶段和后果，并保留出处行号。
+新增二级词不直接进入废标强校验，合同词进入合同要点。分类依据见 [词库核对记录](references/keyword-triage-v0.1.10.md)。
+默认护栏仍输出 warning；`verify` 不自动开启 strict。需要严格门禁时，手动运行
+`check_coverage.py <本次命中文件> <工作区.md> --strict`（high 未覆盖失败）及
+`check_completeness.py <工作区.md> --hits <本次命中文件> --strict`（warning 失败）。
+原有缺 hits 时跳过护栏行为保留；需要完整检查时先完成 prep。
