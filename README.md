@@ -19,6 +19,8 @@
 
 ## 怎么开始(按你的情况选一条路)
 
+> 🌐 **先零安装试跑(不用先装本地 AI 编程助手或 Python)**:如果暂时只有网页环境,可以先在托管沙箱里[直接上传招标文件在线试跑](https://socialistic.ai/zh/skill/tender-review-kit-a0f728?utm_source=github&utm_medium=readme&utm_campaign=20261208-gov-doc-application-prep&utm_content=hyperlink)(只审不写、输出带原文行号的核对清单与多 sheet Excel,不下「投/不投」结论)。需要长期留存本地 `data/local_keywords.json` 或批处理自家标书时,再按下面任一路安装到本地使用。
+
 ### 🤖 路 1:你已经在用 AI 助手 ⭐ 最省心
 
 **第一次用·尝鲜(零安装)**:不用看任何文档,把下面这段话原样发给你的 AI(点代码块右上角即可复制):
